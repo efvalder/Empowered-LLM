@@ -1,0 +1,260 @@
+---
+title: "RAG + LLM Research Agent: Architecture & Pipeline"
+subtitle: "Thinking Models & Autonomous Agents — AI at ORU"
+author: "E. Valderrama Araya, Ph.D."
+date: "04-02-2026"
+format:
+  html:
+    toc: false
+    output-file: index.html
+execute:
+  fig-format: png
+---
+
+
+## From Prompt–Response to Structured Intelligence
+
+Early conversational AI—from first-generation chatbots to ChatGPT-style single-turn interfaces and early Copilot integrations—operated as a **prompt–response loop**: the user wrote a message, the model generated a reply, and the exchange ended. There was no explicit task understanding, no planning, no retrieval strategy, no grounding against external evidence, and no validation step. All cognitive work fell on the human.
+
+Modern agentic systems restructure this entirely. **The LLM is no longer the pipeline—it is one reasoning module within a layered architecture** that mirrors rigorous analytical and scientific workflows:
+
+| Capability | Old prompt–response LLM | Modern agentic system |
+|---|---|---|
+| Task understanding | User must craft precise prompts | System parses intent automatically |
+| Planning | None — single pass | Explicit decomposition into sub-tasks |
+| Context | What the user explicitly pastes | Dynamically retrieved and ranked |
+| Reasoning | LLM generates one response | LLM reasons within validated context |
+| Validation | User must manually verify | Grounding, citation, and consistency checks |
+| Iteration | Manual follow-up required | Automatic replanning on low confidence |
+
+The diagrams below illustrate this full pipeline.
+
+```{=html}
+<style>
+  .mermaid .nodeLabel,
+  .mermaid .label,
+  .mermaid span,
+  .mermaid svg text,
+  .mermaid svg tspan {
+    color: #1e293b !important;
+    fill:  #1e293b !important;
+  }
+</style>
+```
+
+---
+
+## Pipeline Architecture: Detailed View
+
+```{mermaid}
+flowchart TD
+
+    A([📥 User Question / Research Goal])
+    J([📋 Final Research Output])
+
+    subgraph UNDERSTAND ["🔍 Task Understanding"]
+        B[Intent Parsing & Scope Definition]
+    end
+
+    subgraph PLAN ["📋 Planning & Decomposition"]
+        C1[Break into sub-questions]
+        C2[Choose tools & sources]
+        C3[Set success criteria]
+    end
+
+    subgraph RETRIEVE ["🗄️ Retrieval Layer"]
+        D1[RAG / Semantic Search]
+        D2[Documents · Web · Databases]
+        D3[Memory / Prior context]
+    end
+
+    subgraph ASSEMBLE ["🔗 Context Assembly"]
+        E[Ranked & filtered context window]
+    end
+
+    subgraph REASON ["🧠 LLM Reasoning Engine"]
+        F1[Summarize evidence]
+        F2[Cross-source comparison]
+        F3[Generate hypotheses]
+        F4[Identify gaps & uncertainty]
+        G[Intermediate Findings]
+    end
+
+    subgraph VALIDATE ["✅ Validation Layer"]
+        H1[Citation & grounding checks]
+        H2[Consistency checks]
+        H3[Freshness / recency checks]
+        H4[Confidence estimation]
+    end
+
+    subgraph SYNTHESIZE ["📄 Synthesis & Reporting — Anchored to Validated Sources & Citations"]
+        I1[Final Answer]
+        I2[Sources & Citations]
+        I3[Limitations & open questions]
+        I4[Recommended next steps]
+    end
+
+    A --> B
+    B --> C1
+    B --> C2
+    B --> C3
+    C1 --> D1
+    C2 --> D2
+    C3 --> D3
+    D1 --> E
+    D2 --> E
+    D3 --> E
+    E --> F1
+    E --> F2
+    E --> F3
+    E --> F4
+    F1 --> G
+    F2 --> G
+    F3 --> G
+    F4 -->|Gaps found — replan| C1
+    G --> H1
+    G --> H2
+    G --> H3
+    G --> H4
+    H4 -->|Low confidence — replan| C1
+    H1 --> I1
+    H1 --> I2
+    H2 --> I1
+    H3 --> I3
+    H3 --> I4
+    I1 --> J
+    I2 --> J
+    I3 --> J
+    I4 --> J
+
+    classDef ioNode fill:#e2e8f0,stroke:#64748b,color:#1e293b
+    class A,J ioNode
+
+    style UNDERSTAND fill:#dbeafe,stroke:#3b82f6,color:#1e3a5f
+    style PLAN fill:#ede9fe,stroke:#7c3aed,color:#2d1b69
+    style RETRIEVE fill:#dcfce7,stroke:#16a34a,color:#14532d
+    style ASSEMBLE fill:#ffedd5,stroke:#ea580c,color:#431407
+    style REASON fill:#fce7f3,stroke:#db2777,color:#500724
+    style VALIDATE fill:#fef9c3,stroke:#ca8a04,color:#713f12
+    style SYNTHESIZE fill:#ccfbf1,stroke:#0d9488,color:#134e4a
+```
+
+---
+
+## Pipeline Architecture: Swimlane Overview
+
+```{mermaid}
+flowchart LR
+    U([User Query])
+
+    subgraph P ["📋 Planning"]
+        P1[Intent understanding]
+        P2[Task decomposition]
+        P3[Research strategy]
+    end
+
+    subgraph R ["🗄️ Retrieval / RAG"]
+        R1[Search]
+        R2[Document retrieval]
+        R3[Context selection]
+    end
+
+    subgraph L ["🧠 LLM Reasoning"]
+        L1[Read & summarize]
+        L2[Cross-source comparison]
+        L3[Inference & gap finding]
+    end
+
+    subgraph V ["✅ Validation"]
+        V1[Grounding checks]
+        V2[Consistency checks]
+        V3[Confidence / uncertainty]
+    end
+
+    subgraph S ["📄 Synthesis — Anchored to Sources & Citations"]
+        S1[Compose final answer]
+        S2[Attach citations]
+        S3[State limitations]
+    end
+
+    U --> P
+    P --> R
+    R --> L
+    L --> V
+    V --> S
+    V -->|Needs more evidence| P
+
+    classDef ioNode fill:#e2e8f0,stroke:#64748b,color:#1e293b
+    class U ioNode
+
+    style P fill:#ede9fe,stroke:#7c3aed,color:#2d1b69
+    style R fill:#dcfce7,stroke:#16a34a,color:#14532d
+    style L fill:#fce7f3,stroke:#db2777,color:#500724
+    style V fill:#fef9c3,stroke:#ca8a04,color:#713f12
+    style S fill:#ccfbf1,stroke:#0d9488,color:#134e4a
+```
+
+---
+
+## How Modern AI Agents Implement This Pipeline
+
+The architecture above is the shared foundation of leading AI development and research tools. While they differ in interface and focus, GitHub Copilot CLI, Claude Code, and open-source agents all implement the same layered pipeline — **the LLM is never invoked first**.
+
+### GitHub Copilot CLI
+
+| Layer | Implementation |
+|---|---|
+| Task Understanding | Parses natural language commands in the terminal |
+| Planning | Maps requests to shell commands or code operations |
+| Retrieval | Open files, git history, and workspace structure |
+| LLM Reasoning | GPT-4o / Claude backend (varies by deployment) |
+| Validation | Shell error feedback; limited automated checking |
+| Synthesis | Shell commands, code snippets, and explanations |
+
+### Claude Code
+
+| Layer | Implementation |
+|---|---|
+| Task Understanding | Full terminal session with rich natural language parsing |
+| Planning | Decomposes tasks into subtasks with explicit tool calls |
+| Retrieval | File reads, shell execution, codebase search |
+| LLM Reasoning | Claude 3.5 Sonnet / Opus; strong long-context reasoning |
+| Validation | Runs tests, checks command output, verifies file changes |
+| Synthesis | Code, documentation, and explanations with source references |
+
+### OpenClaw (via Ollama)
+
+OpenClaw is a personal AI assistant that runs on your own devices and **bridges messaging services to AI agents** through a centralized gateway daemon. Unlike terminal-only tools, OpenClaw lets you interact with local or cloud models from WhatsApp, Telegram, Slack, Discord, or iMessage. Launched with `ollama launch openclaw`.
+
+| Layer | Implementation |
+|---|---|
+| Task Understanding | Natural language via messaging apps (WhatsApp, Telegram, Slack, Discord, iMessage) or TUI |
+| Planning | Agent-driven decomposition through the underlying model |
+| Retrieval | Built-in web search & fetch plugin (`@ollama/openclaw-web-search`), installed automatically |
+| LLM Reasoning | Local models via Ollama (e.g., `glm-4.7-flash`) or cloud models (`kimi-k2.5:cloud`, `minimax-m2.7:cloud`) |
+| Validation | Model-dependent; headless mode (`--yes`) supports CI/CD and Docker pipelines |
+| Synthesis | Responses delivered back through the configured messaging channel or TUI |
+
+OpenClaw's distinctive contribution to this pipeline is **decoupling the interface from the agent**: the gateway daemon runs continuously in the background, so users interact from any device and messaging context while the full reasoning pipeline executes locally.
+
+**Key commonality across all tools:** context assembly and retrieval happen *before* the LLM is invoked. The model reasons over a structured, validated context — not raw user input. Replanning and iteration are built into the loop, not left to the user.
+
+---
+
+## References
+
+1. Lewis, P., Perez, E., Piktus, A., et al. (2020). *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*. NeurIPS 2020. <https://arxiv.org/abs/2005.11401>
+
+2. Yao, S., Zhao, J., Yu, D., et al. (2023). *ReAct: Synergizing Reasoning and Acting in Language Models*. ICLR 2023. <https://arxiv.org/abs/2210.03629>
+
+3. Schick, T., Dwivedi-Yu, J., Dessì, R., et al. (2023). *Toolformer: Language Models Can Teach Themselves to Use Tools*. NeurIPS 2023. <https://arxiv.org/abs/2302.04761>
+
+4. Wang, L., Ma, C., Feng, X., et al. (2024). *A Survey on Large Language Model based Autonomous Agents*. Frontiers of Computer Science. <https://arxiv.org/abs/2308.11432>
+
+5. GitHub. (2024). *GitHub Copilot Documentation*. <https://docs.github.com/en/copilot>
+
+6. Anthropic. (2025). *Claude Code — Agentic Coding*. <https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview>
+
+7. OpenAI. (2024). *GPT-4 Technical Report*. <https://arxiv.org/abs/2303.08774>
+
+8. Ollama. (2025). *OpenClaw Integration Documentation*. <https://docs.ollama.com/integrations/openclaw>
